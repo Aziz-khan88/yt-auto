@@ -1,0 +1,16 @@
+FROM ubuntu:24.04
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates curl wget git adb docker.io python3.12 python3.12-venv python3-pip \
+    nodejs npm iptables jq \
+    && rm -rf /var/lib/apt/lists/*
+RUN python3.12 -m venv /opt/damru-venv
+ENV PATH="/opt/damru-venv/bin:$PATH"
+WORKDIR /app
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt \
+    && pip install --no-cache-dir git+https://github.com/akwin1234/damru.git
+COPY package*.json ./
+RUN npm ci --omit=production && npm cache clean --force
+COPY . .
+EXPOSE 8080
+ENTRYPOINT ["node", "infrastructure/workerPool.js"]

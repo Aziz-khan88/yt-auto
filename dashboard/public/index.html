@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TITAN-X | Control Panel</title>
+  <meta name="description" content="TITAN-X v7.0 — Real-time distributed worker dashboard" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #07090f;
+      --bg2:        #0c1019;
+      --bg3:        #111827;
+      --bg4:        #1a2235;
+      --border:     #1e2d45;
+      --border2:    #263548;
+      --accent:     #00d4ff;
+      --accent-dim: rgba(0,212,255,0.12);
+      --purple:     #7c3aed;
+      --green:      #10d97e;
+      --green-dim:  rgba(16,217,126,0.12);
+      --yellow:     #f59e0b;
+      --yellow-dim: rgba(245,158,11,0.12);
+      --red:        #ef4444;
+      --red-dim:    rgba(239,68,68,0.12);
+      --text:       #e2e8f0;
+      --text2:      #94a3b8;
+      --glow:       0 0 32px rgba(0,212,255,0.08);
+    }
+
+    html { font-size: 14px; scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background-image:
+        linear-gradient(rgba(0,212,255,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,212,255,0.025) 1px, transparent 1px);
+      background-size: 44px 44px;
+    }
+
+    /* ── Login screen ────────────────────────────────────────────── */
+    #login-screen {
+      position: fixed; inset: 0; z-index: 1000;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--bg);
+      transition: opacity 0.4s, transform 0.4s;
+    }
+    #login-screen.hidden { opacity: 0; transform: scale(1.02); pointer-events: none; }
+
+    .login-card {
+      width: 380px; max-width: 92vw;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 40px 36px;
+      position: relative; overflow: hidden;
+      box-shadow: 0 0 60px rgba(0,212,255,0.06), 0 24px 64px rgba(0,0,0,0.6);
+      animation: cardIn 0.5s cubic-bezier(0.16,1,0.3,1);
+    }
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(24px) scale(0.97); }
+      to   { opacity: 1; transform: translateY(0)    scale(1); }
+    }
+    .login-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--purple));
+    }
+
+    .login-logo {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 32px;
+    }
+    .login-logo-box {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px; font-weight: 800; color: #fff;
+    }
+    .login-logo-text {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.05rem; font-weight: 600; letter-spacing: 3px; color: var(--accent);
+    }
+
+    .login-title { font-size: 1.3rem; font-weight: 700; margin-bottom: 6px; }
+    .login-sub   { font-size: 0.8rem; color: var(--text2); margin-bottom: 28px; }
+
+    .login-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .login-field label {
+      font-size: 0.65rem; color: var(--text2); letter-spacing: 1.5px; text-transform: uppercase;
+    }
+    .login-field input {
+      background: var(--bg); border: 1px solid var(--border2); color: var(--text);
+      padding: 11px 14px; border-radius: 9px;
+      font-family: 'Inter', sans-serif; font-size: 0.9rem; outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      width: 100%;
+    }
+    .login-field input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0,212,255,0.1);
+    }
+    .login-field input::placeholder { color: var(--text2); opacity: 0.6; }
+
+    .btn-login {
+      width: 100%; padding: 12px; margin-top: 8px;
+      border-radius: 9px; border: none; cursor: pointer;
+      font-family: 'Inter', sans-serif; font-weight: 700; font-size: 0.92rem;
+      letter-spacing: 0.5px;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      color: #fff; transition: opacity 0.2s, transform 0.15s;
+    }
+    .btn-login:hover   { opacity: 0.88; transform: translateY(-1px); }
+    .btn-login:active  { transform: translateY(0); }
+    .btn-login:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    #login-error {
+      font-size: 0.78rem; color: var(--red); min-height: 18px;
+      margin-top: 10px; text-align: center;
+    }
+    .login-footer {
+      margin-top: 24px; text-align: center;
+      font-size: 0.68rem; color: var(--text2);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* ── App shell ────────────────────────────────────────────────── */
+    .shell {
+      position: relative; z-index: 1;
+      display: flex; flex-direction: column; min-height: 100vh;
+      opacity: 0; transition: opacity 0.4s;
+    }
+    .shell.visible { opacity: 1; }
+
+    /* ── Topbar ───────────────────────────────────────────────────── */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 28px;
+      background: rgba(7,9,15,0.96);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      position: sticky; top: 0; z-index: 200;
+    }
+    .logo {
+      display: flex; align-items: center; gap: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1rem; font-weight: 600; letter-spacing: 3px; color: var(--accent);
+    }
+    .logo-box {
+      width: 30px; height: 30px; border-radius: 7px;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 800; color: #fff;
+    }
+    .topbar-right { display: flex; align-items: center; gap: 20px; }
+    .ws-indicator {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 0.7rem; letter-spacing: 1px; text-transform: uppercase;
+      color: var(--text2); transition: color 0.3s;
+    }
+    .ws-indicator.connected { color: var(--green); }
+    .ws-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text2); transition: background 0.3s; }
+    .ws-indicator.connected .ws-dot { background: var(--green); animation: pulse 1.6s ease-in-out infinite; }
+    @keyframes pulse {
+      0%,100% { box-shadow: 0 0 0 0 rgba(16,217,126,0.5); }
+      50%      { box-shadow: 0 0 0 5px rgba(16,217,126,0); }
+    }
+    #clock { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--text2); }
+    .btn-logout {
+      padding: 6px 14px; border-radius: 7px; border: 1px solid var(--border2);
+      background: transparent; color: var(--text2); font-size: 0.72rem;
+      cursor: pointer; font-family: 'Inter', sans-serif;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .btn-logout:hover { border-color: var(--red); color: var(--red); }
+
+    /* ── Main ─────────────────────────────────────────────────────── */
+    main { flex: 1; padding: 24px 28px; display: flex; flex-direction: column; gap: 28px; }
+
+    .slabel {
+      font-size: 0.62rem; font-weight: 600; letter-spacing: 3.5px;
+      text-transform: uppercase; color: var(--text2);
+      display: flex; align-items: center; gap: 10px; margin-bottom: 14px;
+    }
+    .slabel::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    /* ── Stat cards ───────────────────────────────────────────────── */
+    .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px; }
+    .stat-card {
+      background: var(--bg2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px 20px; position: relative; overflow: hidden;
+      transition: border-color 0.25s, box-shadow 0.25s, transform 0.2s;
+    }
+    .stat-card::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(135deg, var(--accent-dim), transparent);
+      opacity: 0; transition: opacity 0.3s; pointer-events: none;
+    }
+    .stat-card:hover { border-color: var(--accent); box-shadow: var(--glow); transform: translateY(-2px); }
+    .stat-card:hover::after { opacity: 1; }
+    .sc-label { font-size: 0.65rem; color: var(--text2); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 10px; }
+    .sc-val {
+      font-family: 'JetBrains Mono', monospace; font-size: 2.2rem; font-weight: 700; line-height: 1;
+      transition: transform 0.25s;
+    }
+    .sc-val.green  { color: var(--green); }
+    .sc-val.yellow { color: var(--yellow); }
+    .sc-val.red    { color: var(--red); }
+    .sc-val.cyan   { color: var(--accent); }
+    .sc-val.purple { color: #a78bfa; }
+
+    /* ── Queue cards ──────────────────────────────────────────────── */
+    .queue-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+    .qcard { background: var(--bg3); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; text-align: center; }
+    .qcard-label { font-size: 0.62rem; color: var(--text2); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 8px; }
+    .qcard-val { font-family: 'JetBrains Mono', monospace; font-size: 1.8rem; font-weight: 600; }
+
+    /* ── Card ─────────────────────────────────────────────────────── */
+    .card { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 20px; border-bottom: 1px solid var(--border);
+      background: rgba(0,0,0,0.2);
+    }
+    .card-title { font-size: 0.8rem; font-weight: 600; }
+    .card-meta  { font-size: 0.7rem; color: var(--text2); font-family: 'JetBrains Mono', monospace; }
+
+    /* ── Dispatch ─────────────────────────────────────────────────── */
+    .dispatch-body { padding: 20px; }
+    .dispatch-row  { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+    .fgroup { display: flex; flex-direction: column; gap: 6px; }
+    .fgroup label { font-size: 0.65rem; color: var(--text2); letter-spacing: 1px; text-transform: uppercase; }
+    input[type="text"], select {
+      background: var(--bg); border: 1px solid var(--border2); color: var(--text);
+      padding: 9px 14px; border-radius: 8px; font-family: 'Inter', sans-serif;
+      font-size: 0.88rem; outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input[type="text"] { width: 340px; }
+    input[type="text"]:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,212,255,0.1); }
+    #dispatch-status { font-size: 0.78rem; min-height: 18px; margin-top: 10px; }
+
+    /* ── Buttons ──────────────────────────────────────────────────── */
+    .btn {
+      padding: 9px 20px; border-radius: 8px; border: none; cursor: pointer;
+      font-family: 'Inter', sans-serif; font-weight: 600; font-size: 0.82rem;
+      transition: opacity 0.2s, transform 0.15s;
+    }
+    .btn:hover   { opacity: 0.85; transform: translateY(-1px); }
+    .btn:active  { transform: translateY(0); }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none !important; }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), var(--purple)); color: #fff; }
+    .btn-ghost   { background: transparent; border: 1px solid var(--border2); color: var(--text2); }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-danger  { background: var(--red-dim);    border: 1px solid rgba(239,68,68,0.3);  color: var(--red); }
+    .btn-warn    { background: var(--yellow-dim); border: 1px solid rgba(245,158,11,0.3); color: var(--yellow); }
+    .btn-success { background: var(--green-dim);  border: 1px solid rgba(16,217,126,0.3); color: var(--green); }
+    .btn-sm { padding: 5px 11px; font-size: 0.72rem; border-radius: 6px; }
+
+    /* ── Filter bar ───────────────────────────────────────────────── */
+    .filter-bar {
+      display: flex; align-items: center; gap: 8px; padding: 12px 20px;
+      border-bottom: 1px solid var(--border); background: rgba(0,0,0,0.1);
+    }
+    .filter-btn {
+      padding: 4px 14px; border-radius: 20px; border: 1px solid var(--border2);
+      background: transparent; color: var(--text2); font-size: 0.72rem;
+      cursor: pointer; transition: all 0.2s; font-family: 'Inter', sans-serif;
+    }
+    .filter-btn:hover, .filter-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+
+    /* ── Table ────────────────────────────────────────────────────── */
+    .table-scroll   { overflow-x: auto; }
+    .table-scroll-y { max-height: 340px; overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      padding: 10px 16px; text-align: left;
+      font-size: 0.62rem; font-weight: 600; letter-spacing: 2px; text-transform: uppercase;
+      color: var(--text2); background: rgba(0,0,0,0.25); border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 10;
+    }
+    td {
+      padding: 9px 16px; font-size: 0.8rem;
+      border-bottom: 1px solid rgba(30,45,69,0.4);
+      font-family: 'JetBrains Mono', monospace; white-space: nowrap;
+    }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: rgba(0,212,255,0.025); }
+
+    /* ── Badges ───────────────────────────────────────────────────── */
+    .badge {
+      display: inline-block; padding: 3px 10px; border-radius: 20px;
+      font-size: 0.65rem; font-weight: 600; letter-spacing: 1px; text-transform: uppercase;
+    }
+    .b-idle       { background: var(--green-dim);  color: var(--green);  border: 1px solid rgba(16,217,126,0.3); }
+    .b-leased     { background: var(--yellow-dim); color: var(--yellow); border: 1px solid rgba(245,158,11,0.3); }
+    .b-quarantine { background: var(--red-dim);    color: var(--red);    border: 1px solid rgba(239,68,68,0.3); }
+    .b-error      { background: var(--red-dim);    color: var(--red);    border: 1px solid rgba(239,68,68,0.3); }
+
+    .action-cell { display: flex; gap: 5px; }
+    .log-msg { font-family: 'Inter', sans-serif; max-width: 420px; overflow: hidden; text-overflow: ellipsis; }
+
+    /* ── Toast ────────────────────────────────────────────────────── */
+    #toast {
+      position: fixed; bottom: 24px; right: 24px; z-index: 9999;
+      padding: 12px 20px; border-radius: 10px; font-size: 0.82rem; font-weight: 500;
+      background: var(--bg3); border: 1px solid var(--green); color: var(--green);
+      opacity: 0; transform: translateY(10px);
+      transition: opacity 0.3s, transform 0.3s; pointer-events: none;
+    }
+    #toast.show   { opacity: 1; transform: translateY(0); }
+    #toast.t-warn { border-color: var(--yellow); color: var(--yellow); }
+    #toast.t-err  { border-color: var(--red);    color: var(--red); }
+
+    /* ── Modal ────────────────────────────────────────────────────── */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; z-index: 500;
+      background: rgba(0,0,0,0.65); backdrop-filter: blur(4px);
+      align-items: center; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--bg3); border: 1px solid var(--border2); border-radius: 14px;
+      padding: 28px; width: 420px; max-width: 90vw;
+      animation: modalIn 0.25s ease;
+    }
+    @keyframes modalIn { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: scale(1); } }
+    .modal-title   { font-size: 1rem; font-weight: 600; margin-bottom: 16px; }
+    .modal-body    { font-size: 0.85rem; color: var(--text2); margin-bottom: 20px; line-height: 1.6; }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+    #modal-reason {
+      width: 100%; padding: 8px 12px; border-radius: 8px;
+      background: var(--bg); border: 1px solid var(--border2); color: var(--text);
+      font-family: 'Inter', sans-serif; font-size: 0.85rem; margin-bottom: 16px; outline: none;
+    }
+
+    /* ── Footer ───────────────────────────────────────────────────── */
+    footer {
+      padding: 12px 28px; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-between;
+      font-size: 0.68rem; color: var(--text2); font-family: 'JetBrains Mono', monospace;
+    }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+    @media (max-width: 640px) {
+      main { padding: 14px; }
+      .topbar { padding: 10px 14px; }
+      input[type="text"] { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── Login Screen ──────────────────────────────────────────────────── -->
+  <div id="login-screen">
+    <div class="login-card">
+      <div class="login-logo">
+        <div class="login-logo-box">TX</div>
+        <span class="login-logo-text">TITAN&#8209;X</span>
+      </div>
+      <div class="login-title">Welcome back</div>
+      <div class="login-sub">Sign in to access the control panel</div>
+      <div class="login-field">
+        <label for="login-user">Username</label>
+        <input type="text" id="login-user" placeholder="admin" autocomplete="username" />
+      </div>
+      <div class="login-field">
+        <label for="login-pass">Password</label>
+        <input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password" />
+      </div>
+      <button class="btn-login" id="login-btn" onclick="doLogin()">Sign In</button>
+      <div id="login-error"></div>
+      <div class="login-footer">TITAN-X v7.0 — Production Control Panel</div>
+    </div>
+  </div>
+
+  <!-- ── App ───────────────────────────────────────────────────────────── -->
+  <div class="shell" id="app-shell">
+    <header class="topbar">
+      <div class="logo">
+        <div class="logo-box">TX</div>
+        TITAN&#8209;X
+      </div>
+      <div class="topbar-right">
+        <div class="ws-indicator" id="ws-indicator">
+          <span class="ws-dot"></span>
+          <span id="ws-label">CONNECTING</span>
+        </div>
+        <span id="clock">--:--:--</span>
+        <button class="btn-logout" onclick="logout()">Sign Out</button>
+      </div>
+    </header>
+
+    <main>
+
+      <section>
+        <div class="slabel">Profile Health</div>
+        <div class="stat-grid">
+          <div class="stat-card"><div class="sc-label">Idle</div><div class="sc-val green"  id="s-idle">—</div></div>
+          <div class="stat-card"><div class="sc-label">Leased</div><div class="sc-val yellow" id="s-leased">—</div></div>
+          <div class="stat-card"><div class="sc-label">Quarantined</div><div class="sc-val red"    id="s-quarantine">—</div></div>
+          <div class="stat-card"><div class="sc-label">Total</div><div class="sc-val cyan"   id="s-total">—</div></div>
+        </div>
+      </section>
+
+      <section>
+        <div class="slabel">Queue Depth</div>
+        <div class="queue-grid">
+          <div class="qcard"><div class="qcard-label">Waiting</div><div class="qcard-val cyan"   id="q-waiting">—</div></div>
+          <div class="qcard"><div class="qcard-label">Active</div><div class="qcard-val yellow" id="q-active">—</div></div>
+          <div class="qcard"><div class="qcard-label">Delayed</div><div class="qcard-val purple" id="q-delayed">—</div></div>
+          <div class="qcard"><div class="qcard-label">Failed</div><div class="qcard-val red"    id="q-failed">—</div></div>
+        </div>
+      </section>
+
+      <section>
+        <div class="slabel">Dispatch Job</div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">⚡ Send New Job</span></div>
+          <div class="dispatch-body">
+            <div class="dispatch-row">
+              <div class="fgroup">
+                <label for="vid-url">Video URL</label>
+                <input type="text" id="vid-url" placeholder="https://youtube.com/watch?v=..." />
+              </div>
+              <div class="fgroup">
+                <label for="region-select">Region</label>
+                <select id="region-select">
+                  <option value="US-EAST">US-EAST</option>
+                  <option value="US-WEST">US-WEST</option>
+                  <option value="EU-WEST">EU-WEST</option>
+                </select>
+              </div>
+              <button class="btn btn-primary" id="dispatch-btn" onclick="doDispatch()">⚡ Send Job</button>
+            </div>
+            <p id="dispatch-status"></p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="slabel">Automation Profiles</div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">All Profiles</span>
+            <span class="card-meta" id="profile-count">—</span>
+          </div>
+          <div class="filter-bar">
+            <button class="filter-btn active" id="fb-all"        onclick="setFilter('all')">All</button>
+            <button class="filter-btn"        id="fb-idle"       onclick="setFilter('idle')">Idle</button>
+            <button class="filter-btn"        id="fb-leased"     onclick="setFilter('leased')">Leased</button>
+            <button class="filter-btn"        id="fb-quarantine" onclick="setFilter('quarantine')">Quarantined</button>
+          </div>
+          <div class="table-scroll table-scroll-y">
+            <table>
+              <thead>
+                <tr>
+                  <th>Profile ID</th><th>Status</th><th>Region</th><th>Device</th>
+                  <th>Email</th><th>Failures</th><th>Last Used</th><th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="profiles-body">
+                <tr><td colspan="8" style="text-align:center;color:var(--text2);padding:24px">Authenticating...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="slabel">Audit Log</div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Recent Events</span>
+            <span class="card-meta">Last 100</span>
+          </div>
+          <div class="table-scroll table-scroll-y">
+            <table>
+              <thead>
+                <tr><th>Time</th><th>Job ID</th><th>Profile</th><th>Message</th><th>Err</th></tr>
+              </thead>
+              <tbody id="logs-body">
+                <tr><td colspan="5" style="text-align:center;color:var(--text2);padding:24px">Waiting...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer>
+      <span>TITAN-X v7.0 — Production Control Panel</span>
+      <span id="last-update">Last update: —</span>
+    </footer>
+  </div>
+
+  <!-- ── Toast ─────────────────────────────────────────────────────────── -->
+  <div id="toast"></div>
+
+  <!-- ── Quarantine modal ──────────────────────────────────────────────── -->
+  <div class="modal-overlay" id="qtn-modal">
+    <div class="modal">
+      <div class="modal-title">🚨 Quarantine Profile</div>
+      <div class="modal-body" id="qtn-modal-body"></div>
+      <input type="text" id="modal-reason" placeholder="Reason (optional)" />
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-danger" onclick="confirmQuarantine()">Quarantine</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ── Token management ───────────────────────────────────────────────────────
+const TOKEN_KEY = 'titan_jwt';
+
+function getToken()        { return localStorage.getItem(TOKEN_KEY); }
+function setToken(t)       { localStorage.setItem(TOKEN_KEY, t); }
+function clearToken()      { localStorage.removeItem(TOKEN_KEY); }
+
+function authHeaders() {
+  return { 'Authorization': `Bearer ${getToken()}`, 'Content-Type': 'application/json' };
+}
+
+// Decode JWT payload (base64url) without verifying (client-side display only)
+function decodeToken(token) {
+  try {
+    const b64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = b64.padEnd(b64.length + (4 - (b64.length % 4)) % 4, '=');
+    return JSON.parse(atob(padded));
+  } catch { return null; }
+}
+
+function isTokenExpired(token) {
+  const p = decodeToken(token);
+  return p ? (p.exp * 1000 < Date.now()) : true;
+}
+
+// ── Login ──────────────────────────────────────────────────────────────────
+async function doLogin() {
+  const user = document.getElementById('login-user').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  const btn  = document.getElementById('login-btn');
+  const err  = document.getElementById('login-error');
+
+  if (!user || !pass) { err.textContent = 'Enter credentials.'; return; }
+
+  btn.disabled = true;
+  btn.textContent = 'Signing in...';
+  err.textContent = '';
+
+  try {
+    const res  = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: user, password: pass })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Login failed');
+    setToken(data.token);
+    bootApp();
+  } catch (e) {
+    err.textContent = e.message;
+    btn.disabled = false;
+    btn.textContent = 'Sign In';
+  }
+}
+
+// ── Logout ─────────────────────────────────────────────────────────────────
+function logout() {
+  clearToken();
+  booted = false;
+  if (logsInterval) { clearInterval(logsInterval); logsInterval = null; }
+  if (wsReconnectTimer) { clearTimeout(wsReconnectTimer); wsReconnectTimer = null; }
+  if (ws) ws.close();
+  document.getElementById('app-shell').classList.remove('visible');
+  document.getElementById('login-screen').classList.remove('hidden');
+  document.getElementById('login-pass').value = '';
+  document.getElementById('login-btn').disabled = false;
+  document.getElementById('login-btn').textContent = 'Sign In';
+}
+
+// ── Enter key on login ─────────────────────────────────────────────────────
+document.getElementById('login-pass').addEventListener('keydown', e => {
+  if (e.key === 'Enter') doLogin();
+});
+
+// ── Boot app ───────────────────────────────────────────────────────────────
+let booted = false;
+let logsInterval = null;
+let wsReconnectTimer = null;
+function bootApp() {
+  if (booted) return;
+  booted = true;
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('app-shell').classList.add('visible');
+  connectWS();
+  pollQueue();
+  pollLogs();
+  if (!logsInterval) logsInterval = setInterval(pollLogs, 8000);
+}
+
+// ── Check existing token on page load ─────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  const token = getToken();
+  if (token && !isTokenExpired(token)) {
+    bootApp();
+  }
+});
+
+// ── Clock ──────────────────────────────────────────────────────────────────
+setInterval(() => {
+  document.getElementById('clock').textContent = new Date().toLocaleTimeString();
+}, 1000);
+
+// ── Toast ──────────────────────────────────────────────────────────────────
+function toast(msg, type = '') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = ['show', type ? `t-${type}` : ''].filter(Boolean).join(' ');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.className = ''; }, 3200);
+}
+
+// ── Utils ──────────────────────────────────────────────────────────────────
+function esc(s) {
+  if (s == null) return '';
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+function fmtShort(ts) {
+  if (!ts) return '—';
+  const d = new Date(ts);
+  return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+function badge(s) {
+  const safe = esc(s);
+  const m = { idle: 'b-idle', leased: 'b-leased', quarantine: 'b-quarantine' };
+  return `<span class="badge ${m[s] || 'b-error'}">${safe}</span>`;
+}
+
+// ── Authenticated fetch (auto-logout on 401) ───────────────────────────────
+async function apiFetch(path, opts = {}) {
+  const res = await fetch(path, { ...opts, headers: { ...authHeaders(), ...(opts.headers || {}) } });
+  if (res.status === 401) { toast('Session expired — sign in again', 'warn'); logout(); throw new Error('Unauthorized'); }
+  return res;
+}
+
+// ── WebSocket ──────────────────────────────────────────────────────────────
+let ws = null;
+let allProfiles = [];
+let currentFilter = 'all';
+
+function connectWS() {
+  const token = getToken();
+  if (!token) return;
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}/ws?token=${encodeURIComponent(token)}`);
+
+  ws.onopen = () => {
+    const ind = document.getElementById('ws-indicator');
+    ind.classList.add('connected');
+    document.getElementById('ws-label').textContent = 'LIVE';
+  };
+
+  ws.onmessage = (ev) => {
+    const msg = JSON.parse(ev.data);
+    document.getElementById('last-update').textContent =
+      'Last update: ' + new Date().toLocaleTimeString();
+    switch (msg.type) {
+      case 'snapshot':
+        renderStats(msg.data.stats);
+        if (msg.data.queue) renderQueue(msg.data.queue);
+        renderProfiles(msg.data.profiles);
+        break;
+      case 'quarantine':
+        toast(`⚠️ Profile ${msg.data.profile_id} quarantined!`, 'warn');
+        break;
+      case 'dispatch':
+        toast(`✓ Job ${msg.data.job_id} queued`);
+        break;
+      case 'profile_updated':
+        toast(`Profile ${msg.data.profile_id} → ${msg.data.current_status}`);
+        break;
+      case 'profile_deleted':
+        toast(`Profile ${msg.data.profile_id} deleted`, 'warn');
+        break;
+    }
+  };
+
+  ws.onclose = () => {
+    const ind = document.getElementById('ws-indicator');
+    ind.classList.remove('connected');
+    document.getElementById('ws-label').textContent = 'RECONNECTING';
+    // Only reconnect if we still have a valid token
+    if (booted && getToken() && !isTokenExpired(getToken())) {
+      wsReconnectTimer = setTimeout(connectWS, 2500);
+    }
+  };
+
+  ws.onerror = () => ws.close();
+}
+
+// ── Stats ──────────────────────────────────────────────────────────────────
+function animateVal(id, v) {
+  const el = document.getElementById(id);
+  if (parseInt(el.textContent) === v) return;
+  el.textContent = v;
+  el.style.transform = 'scale(1.14)';
+  setTimeout(() => { el.style.transform = ''; }, 220);
+}
+
+function renderStats(s) {
+  const total = (s.idle || 0) + (s.leased || 0) + (s.quarantine || 0);
+  animateVal('s-idle',       s.idle       || 0);
+  animateVal('s-leased',     s.leased     || 0);
+  animateVal('s-quarantine', s.quarantine || 0);
+  animateVal('s-total',      total);
+}
+
+// ── Queue rendering & initial fetch ────────────────────────────────────────
+function renderQueue(q) {
+  document.getElementById('q-waiting').textContent = q.waiting ?? '—';
+  document.getElementById('q-active').textContent  = q.active  ?? '—';
+  document.getElementById('q-delayed').textContent = q.delayed ?? '—';
+  document.getElementById('q-failed').textContent  = q.failed  ?? '—';
+}
+
+async function pollQueue() {
+  try {
+    const q = await apiFetch('/api/queue').then(r => r.json());
+    renderQueue(q);
+  } catch (_) {}
+}
+
+// ── Logs polling ───────────────────────────────────────────────────────────
+async function pollLogs() {
+  try {
+    const rows = await apiFetch('/api/logs').then(r => r.json());
+    document.getElementById('logs-body').innerHTML = rows.length
+      ? rows.map(r => `
+          <tr>
+            <td style="color:var(--text2)">${fmtShort(r.timestamp)}</td>
+            <td style="color:var(--accent)">${esc(r.job_id)}</td>
+            <td>${esc(r.profile_id)}</td>
+            <td class="log-msg" style="font-family:'Inter',sans-serif">${esc(r.event_message)}</td>
+            <td>${r.is_error ? '<span class="badge b-error">ERR</span>' : '—'}</td>
+          </tr>`).join('')
+      : '<tr><td colspan="5" style="text-align:center;color:var(--text2);padding:20px">No logs yet</td></tr>';
+  } catch (_) {}
+}
+
+// ── Profiles ───────────────────────────────────────────────────────────────
+function setFilter(f) {
+  currentFilter = f;
+  ['all','idle','leased','quarantine'].forEach(k => {
+    document.getElementById(`fb-${k}`)?.classList.toggle('active', k === f);
+  });
+  renderProfiles(allProfiles);
+}
+
+function renderProfiles(profiles) {
+  allProfiles = profiles;
+  const filtered = currentFilter === 'all' ? profiles : profiles.filter(p => p.current_status === currentFilter);
+  document.getElementById('profile-count').textContent = `${filtered.length} / ${profiles.length} profiles`;
+  document.getElementById('profiles-body').innerHTML = filtered.length
+    ? filtered.map(p => `
+        <tr>
+          <td style="color:var(--accent)">${esc(p.profile_id)}</td>
+          <td>${badge(p.current_status)}</td>
+          <td>${esc(p.proxy_region)}</td>
+          <td style="color:var(--text2)">${esc(p.damru_device_profile)}</td>
+          <td style="color:var(--text2);font-size:0.75rem">${esc(p.google_email) || '—'}</td>
+          <td style="color:${p.failure_count > 0 ? 'var(--red)' : 'var(--green)'}">${esc(p.failure_count)}</td>
+          <td style="color:var(--text2)">${fmtShort(p.last_used_at)}</td>
+          <td>
+            <div class="action-cell">
+              <button class="btn btn-sm btn-success" data-action="reset" data-id="${esc(p.profile_id)}">Reset</button>
+              <button class="btn btn-sm btn-warn"    data-action="quarantine" data-id="${esc(p.profile_id)}">🚨 QTN</button>
+              <button class="btn btn-sm btn-danger"  data-action="delete" data-id="${esc(p.profile_id)}">✕</button>
+            </div>
+          </td>
+        </tr>`).join('')
+    : `<tr><td colspan="8" style="text-align:center;color:var(--text2);padding:24px">No profiles match filter</td></tr>`;
+}
+
+document.getElementById('profiles-body').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-action]');
+  if (!btn) return;
+  const id = btn.dataset.id;
+  if (btn.dataset.action === 'reset') resetProfile(id);
+  else if (btn.dataset.action === 'quarantine') openQtnModal(id);
+  else if (btn.dataset.action === 'delete') deleteProfile(id);
+});
+
+// ── Profile actions ────────────────────────────────────────────────────────
+async function resetProfile(id) {
+  if (!confirm(`Reset profile ${id}? Clears failures, sets idle.`)) return;
+  try {
+    const res = await apiFetch(`/api/profiles/${encodeURIComponent(id)}/reset`, { method: 'POST' });
+    const d   = await res.json();
+    if (!res.ok) throw new Error(d.error);
+    toast(`✓ Profile ${id} reset`);
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+async function deleteProfile(id) {
+  if (!confirm(`PERMANENTLY delete ${id}? Cannot be undone.`)) return;
+  try {
+    const res = await apiFetch(`/api/profiles/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    const d   = await res.json();
+    if (!res.ok) throw new Error(d.error);
+    toast(`Profile ${id} deleted`, 'warn');
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+let modalProfileId = null;
+function openQtnModal(id) {
+  modalProfileId = id;
+  document.getElementById('qtn-modal-body').textContent =
+    `Quarantine profile ${id}? It will stop receiving jobs until manually reset.`;
+  document.getElementById('modal-reason').value = '';
+  document.getElementById('qtn-modal').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('qtn-modal').classList.remove('open');
+  modalProfileId = null;
+}
+async function confirmQuarantine() {
+  if (!modalProfileId) return;
+  const reason = document.getElementById('modal-reason').value.trim() || 'Manually quarantined';
+  try {
+    const res = await apiFetch(`/api/profiles/${encodeURIComponent(modalProfileId)}/quarantine`, {
+      method: 'POST', body: JSON.stringify({ reason })
+    });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error);
+    toast(`🚨 ${modalProfileId} quarantined`, 'warn');
+    closeModal();
+  } catch (e) { toast(e.message, 'err'); }
+}
+document.getElementById('qtn-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// ── Dispatch ───────────────────────────────────────────────────────────────
+async function doDispatch() {
+  const url    = document.getElementById('vid-url').value.trim();
+  const region = document.getElementById('region-select').value;
+  const btn    = document.getElementById('dispatch-btn');
+  const status = document.getElementById('dispatch-status');
+
+  if (!url) { toast('Enter a video URL first', 'err'); return; }
+  btn.disabled = true;
+  status.textContent = 'Queuing...';
+  status.style.color = 'var(--text2)';
+
+  try {
+    const res  = await apiFetch('/api/dispatch', { method: 'POST', body: JSON.stringify({ video_url: url, region }) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    status.style.color = 'var(--green)';
+    status.textContent = `✓ Queued — Job ID: ${data.job_id}`;
+    toast('Job dispatched');
+    document.getElementById('vid-url').value = '';
+  } catch (e) {
+    status.style.color = 'var(--red)';
+    status.textContent = '✗ ' + e.message;
+    toast(e.message, 'err');
+  } finally { btn.disabled = false; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: titan_postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: titanforge
+      DB_WORKER_PASSWORD: ${DB_WORKER_PASSWORD}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d:ro
+      - ./infrastructure/schema.sql:/docker-entrypoint-initdb.d/02-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d titanforge"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - titan_net
+    restart: always
+
+  redis:
+    image: redis:7-alpine
+    container_name: titan_redis
+    command: redis-server --requirepass ${REDIS_PASSWORD}
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "--no-auth-warning", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - titan_net
+    restart: always
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: dashboard/Dockerfile
+    container_name: titan_dashboard
+    ports:
+      - "${DASHBOARD_PORT:-3000}:3000"
+    environment:
+      DATABASE_URL: postgresql://cluster_worker:${DB_WORKER_PASSWORD}@postgres:5432/titanforge
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      RATE_LIMIT_MAX_TOKENS: ${RATE_LIMIT_MAX_TOKENS}
+      RATE_LIMIT_REFILL_RATE: ${RATE_LIMIT_REFILL_RATE}
+      MAX_RETRY_ATTEMPTS: ${MAX_RETRY_ATTEMPTS}
+      ADMIN_USER: ${ADMIN_USER}
+      ADMIN_PASS: ${ADMIN_PASS}
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - titan_net
+    restart: always
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    image: titan-worker:latest
+    privileged: true
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://cluster_worker:${DB_WORKER_PASSWORD}@postgres:5432/titanforge
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      SECURE_PROXY_USER: ${SECURE_PROXY_USER}
+      SECURE_PROXY_PASS: ${SECURE_PROXY_PASS}
+      MASTER_ENCRYPTION_KEY: ${MASTER_ENCRYPTION_KEY}
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY}
+      RATE_LIMIT_MAX_TOKENS: ${RATE_LIMIT_MAX_TOKENS}
+      RATE_LIMIT_REFILL_RATE: ${RATE_LIMIT_REFILL_RATE}
+      LEASE_TIMEOUT_MINUTES: ${LEASE_TIMEOUT_MINUTES}
+      MAX_RETRY_ATTEMPTS: ${MAX_RETRY_ATTEMPTS}
+      DAMRU_REDROID_CPUS: ${DAMRU_REDROID_CPUS}
+      DAMRU_REDROID_MEMORY: ${DAMRU_REDROID_MEMORY}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - damru_data:/opt/damru-venv/lib/python3.12/site-packages/damru/data
+    shm_size: '2gb'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - titan_net
+    restart: always
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  reaper:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    image: titan-worker:latest
+    container_name: titan_reaper
+    entrypoint: ["node", "infrastructure/reaper.js"]
+    environment:
+      DATABASE_URL: postgresql://cluster_worker:${DB_WORKER_PASSWORD}@postgres:5432/titanforge
+      LEASE_TIMEOUT_MINUTES: ${LEASE_TIMEOUT_MINUTES}
+      REAPER_INTERVAL_SECONDS: ${REAPER_INTERVAL_SECONDS}
+      MAX_RETRY_ATTEMPTS: ${MAX_RETRY_ATTEMPTS}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - titan_net
+    restart: always
+
+  alerts:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    image: titan-worker:latest
+    container_name: titan_alerts
+    entrypoint: ["node", "infrastructure/alertDaemon.js"]
+    environment:
+      DATABASE_URL: postgresql://cluster_worker:${DB_WORKER_PASSWORD}@postgres:5432/titanforge
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - titan_net
+    restart: always
+
+networks:
+  titan_net:
+    driver: bridge
+
+volumes:
+  pg_data:
+  damru_data:
