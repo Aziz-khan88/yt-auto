@@ -1,20 +1,21 @@
+// infrastructure/dispatch_sample.js
+require('dotenv').config();
+
 const { dispatchJob, closeQueue } = require('./queueInterface');
 
 async function main() {
     const payload = {
         video_url: process.argv[2] || 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-        region: process.argv[3] || 'US-EAST'
+        region: (process.argv[3] || 'US-EAST').trim().toUpperCase(),
+        profile_id: process.argv[4] ? process.argv[4].trim() : null
     };
-    console.log('[DISPATCH] Sending job:', payload);
-    try {
-        const job = await dispatchJob(payload);
-        console.log('[DISPATCH] Queued job ID:', job.id);
-    } finally {
-        await closeQueue();
-    }
+    const job = await dispatchJob(payload);
+    console.log(`Dispatched job ${job.id} (${payload.region}) -> ${payload.video_url}`);
 }
 
-main().catch(e => {
-    console.error(e);
-    process.exit(1);
-});
+main()
+    .catch((err) => {
+        console.error('Dispatch failed:', err.message);
+        process.exitCode = 1;
+    })
+    .finally(() => closeQueue());

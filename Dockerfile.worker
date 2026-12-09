@@ -1,16 +1,42 @@
-FROM ubuntu:24.04
+FROM python:3.11-slim-bookworm
+
+ARG INSTALL_CAMOUFOX=false
+ENV DEBIAN_FRONTEND=noninteractive
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright
+ENV PYTHONUNBUFFERED=1
+
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates curl wget git adb docker.io python3.12 python3.12-venv python3-pip \
-    nodejs npm iptables jq \
+    curl gnupg ca-certificates xvfb \
+    libnss3 libnspr4 libatk1.0-0 libatk-bridge2.0-0 libcups2 \
+    libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 \
+    libxrandr2 libgbm1 libasound2 libpango-1.0-0 libcairo2 \
+    fonts-liberation \
+    && curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
+    && apt-get install -y --no-install-recommends nodejs \
     && rm -rf /var/lib/apt/lists/*
-RUN python3.12 -m venv /opt/damru-venv
-ENV PATH="/opt/damru-venv/bin:$PATH"
+
 WORKDIR /app
+
+COPY package.json package-lock.json* ./
+RUN npm ci --omit=dev
+
 COPY requirements.txt ./
+COPY damru_engine/ ./damru_engine/
 RUN pip install --no-cache-dir -r requirements.txt \
-    && pip install --no-cache-dir git+https://github.com/akwin1234/damru.git
-COPY package*.json ./
-RUN npm ci --omit=production && npm cache clean --force
-COPY . .
+    && if [ "$INSTALL_CAMOUFOX" = "true" ]; then \
+         pip install --no-cache-dir -e "./damru_engine[camoufox]" && python3 -m camoufox fetch; \
+       else \
+         pip install --no-cache-dir -e ./damru_engine; \
+       fi \
+    && playwright install chromium
+
+COPY infrastructure/ ./infrastructure/
+COPY migrations/ ./migrations/
+COPY tests/ ./tests/
+
+RUN groupadd -r titan && useradd -r -g titan -m -d /home/titan titan \
+    && chown -R titan:titan /app /opt/ms-playwright
+
+USER titan
 EXPOSE 8080
-ENTRYPOINT ["node", "infrastructure/workerPool.js"]
+CMD ["node", "infrastructure/worker.js"]
